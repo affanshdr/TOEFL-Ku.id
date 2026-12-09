@@ -243,34 +243,66 @@ export async function getQuestionsBySection(
   }));
 }
 
-export async function getTryoutQuestions(): Promise<PublicQuestion[]> {
+function shuffleList<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function pickPrioritizingUnseen<T>(
+  items: readonly T[],
+  limit: number,
+  isSeen: (item: T) => boolean
+): T[] {
+  const unseen = shuffleList(items.filter((item) => !isSeen(item)));
+  const seen = shuffleList(items.filter((item) => isSeen(item)));
+  return [...unseen, ...seen].slice(0, limit);
+}
+
+export async function getTryoutQuestions(
+  sessionKey?: string | null
+): Promise<PublicQuestion[]> {
   await connection();
 
-  const rows = await prisma.itpQuestion.findMany({
-    where: { isTryoutPool: true },
-    orderBy: [{ section: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      section: true,
-      part: true,
-      prompt: true,
-      audioUrl: true,
-      optionA: true,
-      optionB: true,
-      optionC: true,
-      optionD: true,
-      passage: {
-        select: {
-          id: true,
-          title: true,
-          content: true,
-          audioUrl: true,
+  const [rows, seenRows] = await Promise.all([
+    prisma.itpQuestion.findMany({
+      where: { isTryoutPool: true },
+      orderBy: [{ section: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        section: true,
+        part: true,
+        prompt: true,
+        audioUrl: true,
+        optionA: true,
+        optionB: true,
+        optionC: true,
+        optionD: true,
+        passage: {
+          select: {
+            id: true,
+            title: true,
+            content: true,
+            audioUrl: true,
+          },
         },
       },
-    },
-  });
+    }),
+    sessionKey
+      ? prisma.attemptAnswer.findMany({
+          where: { attempt: { sessionKey } },
+          select: { questionId: true },
+          distinct: ["questionId"],
+        })
+      : Promise.resolve([]),
+  ]);
 
-  return rows.map((q) => ({
+  const seenIds = new Set(seenRows.map((r) => r.questionId.toString()));
+
+  const mapped: PublicQuestion[] = rows.map((q) => ({
     id: q.id.toString(),
     section: q.section,
     part: q.part,
@@ -289,6 +321,68 @@ export async function getTryoutQuestions(): Promise<PublicQuestion[]> {
         }
       : null,
   }));
+
+  const groupByPassage = (items: PublicQuestion[]): PublicQuestion[][] => {
+    const groups = new Map<string, PublicQuestion[]>();
+    for (const item of items) {
+      const key = item.passage?.id ?? `solo-${item.id}`;
+      const list = groups.get(key) ?? [];
+      list.push(item);
+      groups.set(key, list);
+    }
+    return Array.from(groups.values());
+  };
+
+  // Listening: 30 Part A + 2 Part B passages + 3 Part C passages
+  const partA = pickPrioritizingUnseen(
+    mapped.filter((q) => q.section === "LISTENING" && q.part === "PART_A"),
+    30,
+    (q) => seenIds.has(q.id)
+  );
+  const partBGroups = pickPrioritizingUnseen(
+    groupByPassage(
+      mapped.filter((q) => q.section === "LISTENING" && q.part === "PART_B")
+    ),
+    2,
+    (group) => group.every((q) => seenIds.has(q.id))
+  ).flat();
+  const partCGroups = pickPrioritizingUnseen(
+    groupByPassage(
+      mapped.filter((q) => q.section === "LISTENING" && q.part === "PART_C")
+    ),
+    3,
+    (group) => group.every((q) => seenIds.has(q.id))
+  ).flat();
+
+  // Structure: 15 Structure + 25 Written Expression
+  const structureItems = pickPrioritizingUnseen(
+    mapped.filter((q) => q.section === "STRUCTURE" && q.part === "STRUCTURE"),
+    15,
+    (q) => seenIds.has(q.id)
+  );
+  const writtenExprItems = pickPrioritizingUnseen(
+    mapped.filter(
+      (q) => q.section === "STRUCTURE" && q.part === "WRITTEN_EXPRESSION"
+    ),
+    25,
+    (q) => seenIds.has(q.id)
+  );
+
+  // Reading: 5 passages (keeping each passage's questions grouped together)
+  const readingGroups = pickPrioritizingUnseen(
+    groupByPassage(mapped.filter((q) => q.section === "READING")),
+    5,
+    (group) => group.every((q) => seenIds.has(q.id))
+  ).flat();
+
+  return [
+    ...partA,
+    ...partBGroups,
+    ...partCGroups,
+    ...structureItems,
+    ...writtenExprItems,
+    ...readingGroups,
+  ];
 }
 
 export async function getAttemptsBySession(
