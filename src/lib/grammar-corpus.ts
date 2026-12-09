@@ -97,7 +97,7 @@ export const WORD_FAMILIES: WordFamily[] = [
     adj: "productive",
     adv: "productively",
     adjFrame: { before: "Volcanic valleys often contain highly", after: "agricultural soil." },
-    advFrame: { subject: "The interns", verbPresent3sg: "collaborated", object: "during the summer survey" },
+    advFrame: { subject: "The interns", verbPresent3sg: "completed", object: "the summer survey" },
     nounFrame: { before: "Canal irrigation raised farm", after: "across the region." },
   },
   {

@@ -161,7 +161,7 @@ function genWordForm(seq: number): GeneratedQuestion {
     ruleLabel: "Word Form (Noun)",
     prompt: `${wf.nounFrame.before} _______ ${wf.nounFrame.after}`,
     ...opts,
-    explanation: `Setelah artikel 'the' dan sebelum preposisi 'of/in', posisi ini membutuhkan kata benda (noun): '${wf.noun}'.`,
+    explanation: `Posisi kata benda ini membutuhkan noun '${wf.noun}' (bukan adjective '${wf.adj}' atau adverb '${wf.adv}').`,
   };
 }
 

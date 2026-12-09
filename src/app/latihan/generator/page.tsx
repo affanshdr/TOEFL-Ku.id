@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getVocabItems } from "@/lib/itp-data";
 import {
   generateStructureQuestions,
@@ -12,6 +13,7 @@ async function GeneratorLoader({
 }: {
   searchParams: Promise<{ type?: string; rule?: string }>;
 }) {
+  await connection();
   const sp = await searchParams;
   const type = sp.type === "vocab" ? "vocab" : "structure";
   const rule = (sp.rule ?? "ALL") as StructureRuleFilter;
