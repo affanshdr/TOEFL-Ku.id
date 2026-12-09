@@ -47,6 +47,16 @@ export interface PublicQuestion {
   } | null;
 }
 
+export interface VocabItem {
+  id: string;
+  term: string;
+  category: "ACADEMIC_WORD" | "CAMPUS_IDIOM";
+  partOfSpeech: string;
+  meaningId: string;
+  synonyms: string;
+  exampleEn: string;
+}
+
 export interface AttemptSummary {
   id: string;
   mode: "PRACTICE" | "TRYOUT";
@@ -96,6 +106,33 @@ export async function getHomeStats() {
   }
 
   return { lessonsBySection, questionsBySection };
+}
+
+export async function getVocabItems(): Promise<VocabItem[]> {
+  await connection();
+
+  const rows = await prisma.itpVocab.findMany({
+    orderBy: [{ category: "asc" }, { sortOrder: "asc" }],
+    select: {
+      id: true,
+      term: true,
+      category: true,
+      partOfSpeech: true,
+      meaningId: true,
+      synonyms: true,
+      exampleEn: true,
+    },
+  });
+
+  return rows.map((v) => ({
+    id: v.id.toString(),
+    term: v.term,
+    category: v.category,
+    partOfSpeech: v.partOfSpeech,
+    meaningId: v.meaningId,
+    synonyms: v.synonyms,
+    exampleEn: v.exampleEn,
+  }));
 }
 
 export async function getModulesWithLessons(

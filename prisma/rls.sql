@@ -6,6 +6,7 @@ ALTER TABLE public.itp_passages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.itp_questions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.test_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attempt_answers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.itp_vocab ENABLE ROW LEVEL SECURITY;
 
 -- Restrict direct Data API access from anon/authenticated roles;
 -- Next.js server routes & Server Components query via Prisma.
@@ -15,6 +16,7 @@ REVOKE ALL ON TABLE public.itp_passages FROM anon, authenticated;
 REVOKE ALL ON TABLE public.itp_questions FROM anon, authenticated;
 REVOKE ALL ON TABLE public.test_attempts FROM anon, authenticated;
 REVOKE ALL ON TABLE public.attempt_answers FROM anon, authenticated;
+REVOKE ALL ON TABLE public.itp_vocab FROM anon, authenticated;
 
 -- Enforce valid option letters at the database level
 DO $$

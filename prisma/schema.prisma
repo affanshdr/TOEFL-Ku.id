@@ -23,6 +23,13 @@ enum AttemptMode {
   @@map("attempt_mode")
 }
 
+enum VocabCategory {
+  ACADEMIC_WORD
+  CAMPUS_IDIOM
+
+  @@map("vocab_category")
+}
+
 model ItpModule {
   id        BigInt        @id @default(autoincrement())
   slug      String        @unique
@@ -129,4 +136,19 @@ model AttemptAnswer {
   @@index([attemptId])
   @@index([questionId])
   @@map("attempt_answers")
+}
+
+model ItpVocab {
+  id           BigInt        @id @default(autoincrement())
+  term         String        @unique
+  category     VocabCategory
+  partOfSpeech String        @map("part_of_speech")
+  meaningId    String        @map("meaning_id")
+  synonyms     String
+  exampleEn    String        @map("example_en")
+  sortOrder    Int           @default(0) @map("sort_order")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([category, sortOrder])
+  @@map("itp_vocab")
 }

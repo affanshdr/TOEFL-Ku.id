@@ -2,10 +2,11 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle2, XCircle, Volume2, ChevronLeft, ChevronRight } from "lucide-react";
+import { CheckCircle2, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PublicQuestion } from "@/lib/itp-data";
 import { SECTION_META, type SectionKey } from "@/lib/itp-scoring";
 import { WrittenExpressionText } from "./WrittenExpressionText";
+import { ListeningAudioPlayer } from "./ListeningAudioPlayer";
 
 interface CheckedState {
   isCorrect: boolean;
@@ -26,7 +27,6 @@ export function PracticeRunner({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<Record<string, CheckedState>>({});
   const [checkingId, setCheckingId] = useState<string | null>(null);
-  const [showTranscript, setShowTranscript] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAttemptId, setSavedAttemptId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -190,33 +190,11 @@ export function PracticeRunner({
           }
         >
           {section === "LISTENING" ? (
-            <div className="rounded-lg border border-zinc-200 bg-white p-4">
-              {audioSrc ? (
-                <audio controls className="w-full" src={audioSrc} />
-              ) : (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs text-zinc-600">
-                    <Volume2 className="h-4 w-4 text-zinc-400" />
-                    <span>Audio belum diunggah (mode teks)</span>
-                  </div>
-                  {current.passage?.content ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowTranscript((v) => !v)}
-                      className="text-xs font-medium text-blue-700 hover:underline"
-                    >
-                      {showTranscript ? "Sembunyikan Transkrip" : "Lihat Transkrip"}
-                    </button>
-                  ) : null}
-                </div>
-              )}
-
-              {showTranscript && current.passage?.content ? (
-                <pre className="mt-3 whitespace-pre-wrap border-t border-zinc-100 pt-3 font-sans text-sm leading-relaxed text-zinc-700">
-                  {current.passage.content}
-                </pre>
-              ) : null}
-            </div>
+            <ListeningAudioPlayer
+              key={current.id}
+              audioUrl={audioSrc}
+              transcript={current.passage?.content ?? null}
+            />
           ) : null}
 
           <div className="rounded-lg border border-zinc-200 bg-white p-5">
@@ -293,10 +271,7 @@ export function PracticeRunner({
             <button
               type="button"
               disabled={index === 0}
-              onClick={() => {
-                setShowTranscript(false);
-                setIndex((i) => Math.max(0, i - 1));
-              }}
+              onClick={() => setIndex((i) => Math.max(0, i - 1))}
               className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -306,10 +281,9 @@ export function PracticeRunner({
             <button
               type="button"
               disabled={index === questions.length - 1}
-              onClick={() => {
-                setShowTranscript(false);
-                setIndex((i) => Math.min(questions.length - 1, i + 1));
-              }}
+              onClick={() =>
+                setIndex((i) => Math.min(questions.length - 1, i + 1))
+              }
               className="inline-flex items-center gap-1 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-40"
             >
               Berikutnya
@@ -317,6 +291,31 @@ export function PracticeRunner({
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1 border-t border-zinc-200 pt-4">
+        {questions.map((q, qIdx) => {
+          const st = checked[q.id];
+          const isCurrent = qIdx === index;
+          let dotStyle = "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400";
+          if (isCurrent) {
+            dotStyle = "border-zinc-900 bg-zinc-900 text-white";
+          } else if (st?.isCorrect) {
+            dotStyle = "border-emerald-300 bg-emerald-50 text-emerald-800";
+          } else if (st && !st.isCorrect) {
+            dotStyle = "border-rose-300 bg-rose-50 text-rose-800";
+          }
+          return (
+            <button
+              key={q.id}
+              type="button"
+              onClick={() => setIndex(qIdx)}
+              className={`h-7 w-7 rounded border font-mono text-[11px] transition-colors ${dotStyle}`}
+            >
+              {qIdx + 1}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

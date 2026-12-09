@@ -1,36 +1,24 @@
 import { PrismaClient, ItpSection } from "@prisma/client";
+import { CORPUS_MODULES } from "./corpus/modules-lessons.ts";
+import { CORPUS_VOCAB } from "./corpus/vocab.ts";
+import { LISTENING_PASSAGES, LISTENING_QUESTIONS } from "./corpus/questions-listening.ts";
+import { STRUCTURE_QUESTIONS } from "./corpus/questions-structure.ts";
+import { READING_PASSAGES, READING_QUESTIONS } from "./corpus/questions-reading.ts";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  datasources: {
+    db: {
+      url: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
+    },
+  },
+});
 
 async function main() {
-  const modulesData = [
-    {
-      slug: "listening-short-conversations",
-      section: ItpSection.LISTENING,
-      title: "Listening: Part A — Short Conversations",
-      summary: "Fokus pembicara kedua, parafrase, dan makna tersirat.",
-      sortOrder: 1,
-    },
-    {
-      slug: "structure-sentence-basics",
-      section: ItpSection.STRUCTURE,
-      title: "Structure: Subject-Verb & Clauses",
-      summary: "Pola kalimat inti dan identifikasi error tata bahasa.",
-      sortOrder: 1,
-    },
-    {
-      slug: "reading-main-idea-detail",
-      section: ItpSection.READING,
-      title: "Reading: Main Idea & Vocabulary",
-      summary: "Menentukan ide pokok paragraf dan makna kata dalam konteks.",
-      sortOrder: 1,
-    },
-  ];
-
   const moduleMap = new Map<string, bigint>();
 
-  for (const mod of modulesData) {
-    const saved = await prisma.itpModule.upsert({
+  // 1. Upsert all modules & lessons
+  for (const mod of CORPUS_MODULES) {
+    const savedMod = await prisma.itpModule.upsert({
       where: { slug: mod.slug },
       update: {
         section: mod.section,
@@ -38,204 +26,150 @@ async function main() {
         summary: mod.summary,
         sortOrder: mod.sortOrder,
       },
-      create: mod,
-    });
-    moduleMap.set(mod.slug, saved.id);
-  }
-
-  const lessonsData = [
-    {
-      moduleSlug: "listening-short-conversations",
-      slug: "template-listening-part-a",
-      title: "Template Materi Listening Part A",
-      sortOrder: 1,
-      bodyMarkdown: [
-        "## Pola Inti",
-        "- Perhatikan ucapan **pembicara kedua**; jawaban hampir selalu merupakan parafrase dari baris ini.",
-        "- Hindari pilihan jawaban yang hanya mengulang kata persis sama (*similar sound trap*).",
-        "",
-        "## Catatan Konten",
-        "Slot ini siap diisi materi lengkap, daftar idiom, serta file audio Part A/B/C.",
-      ].join("\n"),
-    },
-    {
-      moduleSlug: "structure-sentence-basics",
-      slug: "template-structure-clauses",
-      title: "Template Materi Structure & Written Expression",
-      sortOrder: 1,
-      bodyMarkdown: [
-        "## Rumus Cepat",
-        "- Setiap klausa wajib memiliki minimal satu **Subject** dan satu **Main Verb**.",
-        "- Untuk *Written Expression*, cek kesesuaian **Subject-Verb Agreement**, **Parallel Structure**, dan **Word Form**.",
-        "",
-        "## Catatan Konten",
-        "Slot ini siap diisi ringkasan grammar per topik (Tenses, Clauses, Inversion, Participles).",
-      ].join("\n"),
-    },
-    {
-      moduleSlug: "reading-main-idea-detail",
-      slug: "template-reading-main-idea",
-      title: "Template Materi Reading Comprehension",
-      sortOrder: 1,
-      bodyMarkdown: [
-        "## Strategi Baca Cepat",
-        "- Baca **kalimat pertama** tiap paragraf untuk menangkap ide pokok sebelum membaca detail.",
-        "- Pertanyaan *Vocabulary in Context* diuji berdasarkan makna di kalimat terkait, bukan arti umum saja.",
-        "",
-        "## Catatan Konten",
-        "Slot ini siap diisi modul Reading dan bank teks akademik.",
-      ].join("\n"),
-    },
-  ];
-
-  for (const lesson of lessonsData) {
-    const moduleId = moduleMap.get(lesson.moduleSlug);
-    if (!moduleId) continue;
-
-    await prisma.itpLesson.upsert({
-      where: { slug: lesson.slug },
-      update: {
-        moduleId,
-        title: lesson.title,
-        bodyMarkdown: lesson.bodyMarkdown,
-        sortOrder: lesson.sortOrder,
-      },
       create: {
-        moduleId,
-        slug: lesson.slug,
-        title: lesson.title,
-        bodyMarkdown: lesson.bodyMarkdown,
-        sortOrder: lesson.sortOrder,
+        slug: mod.slug,
+        section: mod.section,
+        title: mod.title,
+        summary: mod.summary,
+        sortOrder: mod.sortOrder,
       },
     });
+    moduleMap.set(mod.slug, savedMod.id);
+
+    for (const lesson of mod.lessons) {
+      await prisma.itpLesson.upsert({
+        where: { slug: lesson.slug },
+        update: {
+          moduleId: savedMod.id,
+          title: lesson.title,
+          bodyMarkdown: lesson.bodyMarkdown,
+          sortOrder: lesson.sortOrder,
+          isPublished: true,
+        },
+        create: {
+          moduleId: savedMod.id,
+          slug: lesson.slug,
+          title: lesson.title,
+          bodyMarkdown: lesson.bodyMarkdown,
+          sortOrder: lesson.sortOrder,
+          isPublished: true,
+        },
+      });
+    }
   }
 
-  const existingCount = await prisma.itpQuestion.count();
-  if (existingCount === 0) {
-    const readingPassage = await prisma.itpPassage.create({
-      data: {
+  // Remove old starter placeholder lessons & obsolete module slugs if they exist
+  await prisma.itpLesson.deleteMany({
+    where: {
+      slug: {
+        in: [
+          "template-listening-part-a",
+          "template-structure-clauses",
+          "template-reading-main-idea",
+        ],
+      },
+    },
+  });
+  await prisma.itpModule.deleteMany({
+    where: {
+      slug: {
+        in: ["structure-sentence-basics", "reading-main-idea-detail"],
+      },
+    },
+  });
+
+  // 2. Batch seed vocabulary & campus idioms corpus
+  await prisma.itpVocab.deleteMany({});
+  await prisma.itpVocab.createMany({
+    data: CORPUS_VOCAB,
+    skipDuplicates: true,
+  });
+
+  // 3. Batch seed full 140-question corpus & passages
+  const currentQuestionCount = await prisma.itpQuestion.count();
+  if (currentQuestionCount < 140) {
+    await prisma.attemptAnswer.deleteMany({});
+    await prisma.itpQuestion.deleteMany({});
+    await prisma.itpPassage.deleteMany({});
+
+    const createdListeningPassages = await prisma.itpPassage.createManyAndReturn({
+      data: LISTENING_PASSAGES.map((lp) => ({
+        section: ItpSection.LISTENING,
+        part: lp.part,
+        title: lp.title,
+        content: lp.content,
+      })),
+    });
+
+    const createdReadingPassages = await prisma.itpPassage.createManyAndReturn({
+      data: READING_PASSAGES.map((rp) => ({
         section: ItpSection.READING,
         part: "READING",
-        title: "Sample Passage — Urban Microclimates",
-        content:
-          "Urban areas consistently record higher temperatures than surrounding rural landscapes, a phenomenon known as the urban heat island effect. Concrete surfaces and dark asphalt absorb solar radiation throughout the day and release stored heat slowly after sunset.\n\nIntegrating street-level vegetation and reflective roofing materials can measurably reduce peak surface temperatures. Cities that expand tree canopy coverage often observe lower summer cooling demand and improved pedestrian comfort.",
-      },
+        title: rp.title,
+        content: rp.content,
+      })),
     });
 
-    const listeningPassage = await prisma.itpPassage.create({
-      data: {
-        section: ItpSection.LISTENING,
-        part: "PART_A",
-        title: "Sample Transcript — Library Hours",
-        content:
-          "Woman: Are you heading to the science library before it closes at six?\nMan: Actually, they extended the hours until midnight during finals week.",
-      },
+    const passageMap = new Map<string, bigint>();
+    LISTENING_PASSAGES.forEach((lp, idx) => {
+      passageMap.set(lp.key, createdListeningPassages[idx].id);
+    });
+    READING_PASSAGES.forEach((rp, idx) => {
+      passageMap.set(rp.key, createdReadingPassages[idx].id);
     });
 
     await prisma.itpQuestion.createMany({
       data: [
-        {
+        ...LISTENING_QUESTIONS.map((q) => ({
           section: ItpSection.LISTENING,
-          part: "PART_A",
-          moduleId: moduleMap.get("listening-short-conversations"),
-          passageId: listeningPassage.id,
-          prompt: "What does the man mean? (Sample placeholder — audio/script tersedia di panel atas)",
-          optionA: "The library closes earlier than usual today.",
-          optionB: "They have more time to study at the library tonight.",
-          optionC: "He already finished his final exam.",
-          optionD: "The science library is closed for renovation.",
-          correctOption: "B",
-          explanation:
-            "Pembicara kedua menyatakan jam buka diperpanjang hingga tengah malam selama minggu ujian, artinya mereka masih punya banyak waktu.",
+          part: q.part,
+          moduleId: moduleMap.get(q.moduleSlug) ?? null,
+          passageId: passageMap.get(q.passageKey) ?? null,
+          prompt: q.prompt,
+          optionA: q.optionA,
+          optionB: q.optionB,
+          optionC: q.optionC,
+          optionD: q.optionD,
+          correctOption: q.correctOption,
+          explanation: q.explanation,
           isTryoutPool: true,
-          sortOrder: 1,
-        },
-        {
-          section: ItpSection.LISTENING,
-          part: "PART_A",
-          moduleId: moduleMap.get("listening-short-conversations"),
-          prompt:
-            "Sample Listening Question #2: What does the speaker imply about the registration deadline?",
-          optionA: "Late submissions require instructor approval.",
-          optionB: "The deadline was moved to next month.",
-          optionC: "Online registration is temporarily unavailable.",
-          optionD: "All seats have already been filled.",
-          correctOption: "A",
-          explanation:
-            "Contoh soal placeholder untuk menguji flow pemutar audio dan pemilihan jawaban.",
-          isTryoutPool: true,
-          sortOrder: 2,
-        },
-        {
+          sortOrder: q.sortOrder,
+        })),
+        ...STRUCTURE_QUESTIONS.map((q) => ({
           section: ItpSection.STRUCTURE,
-          part: "STRUCTURE",
-          moduleId: moduleMap.get("structure-sentence-basics"),
-          prompt:
-            "_______ along the coastal ridge, the weather station records wind speed every ten minutes.",
-          optionA: "Locating",
-          optionB: "Located",
-          optionC: "It is located",
-          optionD: "To locate",
-          correctOption: "B",
-          explanation:
-            "Kalimat sudah memiliki main clause ('the weather station records...'). Bagian depan membutuhkan reduced passive participle phrase: 'Located'.",
+          part: q.part,
+          moduleId: moduleMap.get(q.moduleSlug) ?? null,
+          passageId: null,
+          prompt: q.prompt,
+          optionA: q.optionA,
+          optionB: q.optionB,
+          optionC: q.optionC,
+          optionD: q.optionD,
+          correctOption: q.correctOption,
+          explanation: q.explanation,
           isTryoutPool: true,
-          sortOrder: 1,
-        },
-        {
-          section: ItpSection.STRUCTURE,
-          part: "WRITTEN_EXPRESSION",
-          moduleId: moduleMap.get("structure-sentence-basics"),
-          prompt:
-            "The research team [A]have[/A] collected [B]enough[/B] water samples [C]to verify[/C] the [D]seasonal[/D] pattern.",
-          optionA: "have",
-          optionB: "enough",
-          optionC: "to verify",
-          optionD: "seasonal",
-          correctOption: "A",
-          explanation:
-            "Subjek 'The research team' adalah singular collective noun dalam konteks ini, sehingga verb-nya harus 'has', bukan 'have'.",
-          isTryoutPool: true,
-          sortOrder: 2,
-        },
-        {
+          sortOrder: q.sortOrder,
+        })),
+        ...READING_QUESTIONS.map((q) => ({
           section: ItpSection.READING,
           part: "READING",
-          moduleId: moduleMap.get("reading-main-idea-detail"),
-          passageId: readingPassage.id,
-          prompt: "What is the main topic of the passage?",
-          optionA: "The cost of manufacturing asphalt",
-          optionB: "Causes and mitigation of urban heat islands",
-          optionC: "Rural agricultural irrigation methods",
-          optionD: "Solar panel efficiency in winter",
-          correctOption: "B",
-          explanation:
-            "Paragraf pertama menjelaskan penyebab urban heat island effect, dan paragraf kedua membahas cara menguranginya.",
+          moduleId: moduleMap.get(q.moduleSlug) ?? null,
+          passageId: passageMap.get(q.passageKey) ?? null,
+          prompt: q.prompt,
+          optionA: q.optionA,
+          optionB: q.optionB,
+          optionC: q.optionC,
+          optionD: q.optionD,
+          correctOption: q.correctOption,
+          explanation: q.explanation,
           isTryoutPool: true,
-          sortOrder: 1,
-        },
-        {
-          section: ItpSection.READING,
-          part: "READING",
-          moduleId: moduleMap.get("reading-main-idea-detail"),
-          passageId: readingPassage.id,
-          prompt:
-            "The word \"measurably\" in paragraph 2 is closest in meaning to:",
-          optionA: "noticeably",
-          optionB: "accidentally",
-          optionC: "temporarily",
-          optionD: "secretly",
-          correctOption: "A",
-          explanation:
-            "Dalam konteks menurunkan suhu permukaan secara signifikan/terukur, padanan terdekatnya adalah 'noticeably'.",
-          isTryoutPool: true,
-          sortOrder: 2,
-        },
+          sortOrder: q.sortOrder,
+        })),
       ],
     });
   }
 
-  console.log("Seed completed.");
+  console.log("Full TOEFL ITP corpus seed completed.");
 }
 
 main()

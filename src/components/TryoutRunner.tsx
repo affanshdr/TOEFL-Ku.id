@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
-import { Clock, Volume2 } from "lucide-react";
+import { Clock } from "lucide-react";
 import type { PublicQuestion } from "@/lib/itp-data";
 import {
   SECTION_META,
@@ -10,6 +10,7 @@ import {
   type SectionKey,
 } from "@/lib/itp-scoring";
 import { WrittenExpressionText } from "./WrittenExpressionText";
+import { ListeningAudioPlayer } from "./ListeningAudioPlayer";
 
 interface TryoutResult {
   attemptId: string;
@@ -70,7 +71,6 @@ export function TryoutRunner({
   const [questionIdx, setQuestionIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [showTranscript, setShowTranscript] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<TryoutResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -112,7 +112,6 @@ export function TryoutRunner({
   );
 
   const handleAdvanceSection = useCallback(() => {
-    setShowTranscript(false);
     if (sectionIdx + 1 < sectionsPresent.length) {
       const nextIdx = sectionIdx + 1;
       setSectionIdx(nextIdx);
@@ -382,32 +381,11 @@ export function TryoutRunner({
           }
         >
           {activeGroup.section === "LISTENING" ? (
-            <div className="rounded-lg border border-zinc-200 bg-white p-4">
-              {audioSrc ? (
-                <audio controls className="w-full" src={audioSrc} />
-              ) : (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs text-zinc-600">
-                    <Volume2 className="h-4 w-4 text-zinc-400" />
-                    <span>Audio placeholder</span>
-                  </div>
-                  {current.passage?.content ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowTranscript((v) => !v)}
-                      className="text-xs font-medium text-blue-700 hover:underline"
-                    >
-                      {showTranscript ? "Tutup Transkrip" : "Buka Transkrip"}
-                    </button>
-                  ) : null}
-                </div>
-              )}
-              {showTranscript && current.passage?.content ? (
-                <pre className="mt-3 whitespace-pre-wrap border-t border-zinc-100 pt-3 font-sans text-sm leading-relaxed text-zinc-700">
-                  {current.passage.content}
-                </pre>
-              ) : null}
-            </div>
+            <ListeningAudioPlayer
+              key={current.id}
+              audioUrl={audioSrc}
+              transcript={current.passage?.content ?? null}
+            />
           ) : null}
 
           <div className="rounded-lg border border-zinc-200 bg-white p-5">
@@ -485,6 +463,29 @@ export function TryoutRunner({
             )}
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1 border-t border-zinc-200 pt-4">
+        {activeGroup.items.map((q, qIdx) => {
+          const isCurrent = qIdx === questionIdx;
+          const isAnswered = Boolean(answers[q.id]);
+          let dotStyle = "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400";
+          if (isCurrent) {
+            dotStyle = "border-zinc-900 bg-zinc-900 text-white";
+          } else if (isAnswered) {
+            dotStyle = "border-blue-300 bg-blue-50 text-blue-800";
+          }
+          return (
+            <button
+              key={q.id}
+              type="button"
+              onClick={() => setQuestionIdx(qIdx)}
+              className={`h-7 w-7 rounded border font-mono text-[11px] transition-colors ${dotStyle}`}
+            >
+              {qIdx + 1}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
