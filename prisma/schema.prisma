@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ItpSection {
+  LISTENING
+  STRUCTURE
+  READING
+
+  @@map("itp_section")
+}
+
+enum AttemptMode {
+  PRACTICE
+  TRYOUT
+
+  @@map("attempt_mode")
+}
+
+model ItpModule {
+  id        BigInt        @id @default(autoincrement())
+  slug      String        @unique
+  section   ItpSection
+  title     String
+  summary   String
+  sortOrder Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  lessons   ItpLesson[]
+  questions ItpQuestion[]
+
+  @@index([section, sortOrder])
+  @@map("itp_modules")
+}
+
+model ItpLesson {
+  id           BigInt    @id @default(autoincrement())
+  moduleId     BigInt    @map("module_id")
+  slug         String    @unique
+  title        String
+  bodyMarkdown String    @map("body_markdown")
+  sortOrder    Int       @default(0) @map("sort_order")
+  isPublished  Boolean   @default(true) @map("is_published")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  module       ItpModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId, sortOrder])
+  @@map("itp_lessons")
+}
+
+model ItpPassage {
+  id        BigInt        @id @default(autoincrement())
+  section   ItpSection
+  part      String
+  title     String?
+  content   String
+  audioUrl  String?       @map("audio_url")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  questions ItpQuestion[]
+
+  @@index([section, part])
+  @@map("itp_passages")
+}
+
+model ItpQuestion {
+  id            BigInt          @id @default(autoincrement())
+  section       ItpSection
+  part          String
+  moduleId      BigInt?         @map("module_id")
+  passageId     BigInt?         @map("passage_id")
+  prompt        String
+  audioUrl      String?         @map("audio_url")
+  optionA       String          @map("option_a")
+  optionB       String          @map("option_b")
+  optionC       String          @map("option_c")
+  optionD       String          @map("option_d")
+  correctOption String          @map("correct_option")
+  explanation   String
+  isTryoutPool  Boolean         @default(false) @map("is_tryout_pool")
+  sortOrder     Int             @default(0) @map("sort_order")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  module        ItpModule?      @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  passage       ItpPassage?     @relation(fields: [passageId], references: [id], onDelete: SetNull)
+  answers       AttemptAnswer[]
+
+  @@index([section, part])
+  @@index([moduleId])
+  @@index([passageId])
+  @@map("itp_questions")
+}
+
+model TestAttempt {
+  id              BigInt          @id @default(autoincrement())
+  sessionKey      String          @map("session_key")
+  mode            AttemptMode
+  section         ItpSection?
+  listeningRaw    Int             @default(0) @map("listening_raw")
+  structureRaw    Int             @default(0) @map("structure_raw")
+  readingRaw      Int             @default(0) @map("reading_raw")
+  listeningScaled Int?            @map("listening_scaled")
+  structureScaled Int?            @map("structure_scaled")
+  readingScaled   Int?            @map("reading_scaled")
+  totalScore      Int?            @map("total_score")
+  totalQuestions  Int             @default(0) @map("total_questions")
+  correctCount    Int             @default(0) @map("correct_count")
+  durationSeconds Int             @default(0) @map("duration_seconds")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  answers         AttemptAnswer[]
+
+  @@index([sessionKey, createdAt(sort: Desc)])
+  @@map("test_attempts")
+}
+
+model AttemptAnswer {
+  id             BigInt      @id @default(autoincrement())
+  attemptId      BigInt      @map("attempt_id")
+  questionId     BigInt      @map("question_id")
+  selectedOption String?     @map("selected_option")
+  isCorrect      Boolean     @default(false) @map("is_correct")
+  attempt        TestAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question       ItpQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@index([questionId])
+  @@map("attempt_answers")
+}
