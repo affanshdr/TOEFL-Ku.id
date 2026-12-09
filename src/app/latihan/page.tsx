@@ -46,6 +46,47 @@ async function LatihanIndexContent() {
           );
         })}
       </div>
+
+      <div className="space-y-3 pt-2">
+        <h2 className="text-sm font-semibold text-zinc-900">
+          Latihan Otomatis (Generator Aturan)
+        </h2>
+        <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+          <Link
+            href="/latihan/generator?type=structure"
+            className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-zinc-50"
+          >
+            <div>
+              <p className="text-base font-medium text-zinc-950">
+                Structure & Written Expression
+              </p>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Filter per aturan grammar · acak otomatis dari slot kata
+              </p>
+            </div>
+            <span className="text-sm font-medium text-blue-700">
+              Generate →
+            </span>
+          </Link>
+
+          <Link
+            href="/latihan/generator?type=vocab"
+            className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-zinc-50"
+          >
+            <div>
+              <p className="text-base font-medium text-zinc-950">
+                Kuis Kosakata & Idiom
+              </p>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Sinonim dalam konteks dari korpus 170 kata & idiom
+              </p>
+            </div>
+            <span className="text-sm font-medium text-blue-700">
+              Generate →
+            </span>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

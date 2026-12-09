@@ -60,7 +60,9 @@ async function SkorTable() {
                     {a.mode === "TRYOUT"
                       ? "Tryout ITP"
                       : `Latihan · ${
-                          a.section ? SECTION_META[a.section].shortLabel : "-"
+                          a.section
+                            ? SECTION_META[a.section].shortLabel
+                            : "Kosakata"
                         }`}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-zinc-600">
