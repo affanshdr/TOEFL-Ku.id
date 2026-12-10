@@ -6,14 +6,14 @@ function renderInline(text: string): React.ReactNode[] {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
         <strong key={idx} className="font-semibold text-zinc-900">
-          {part.slice(2, -2)}
+          {renderInline(part.slice(2, -2))}
         </strong>
       );
     }
     if (part.startsWith("*") && part.endsWith("*")) {
       return (
         <em key={idx} className="italic">
-          {part.slice(1, -1)}
+          {renderInline(part.slice(1, -1))}
         </em>
       );
     }
