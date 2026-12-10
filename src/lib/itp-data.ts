@@ -23,10 +23,24 @@ export interface LessonDetail {
   title: string;
   bodyMarkdown: string;
   module: {
+    id: string;
     slug: string;
     title: string;
     section: SectionKey;
   };
+  moduleLessons: {
+    slug: string;
+    title: string;
+  }[];
+  prevLesson: {
+    slug: string;
+    title: string;
+  } | null;
+  nextLesson: {
+    slug: string;
+    title: string;
+  } | null;
+  moduleQuestions: PublicQuestion[];
 }
 
 export interface PublicQuestion {
@@ -177,19 +191,97 @@ export async function getLessonBySlug(
     where: { slug },
     include: {
       module: {
-        select: { slug: true, title: true, section: true },
+        select: { id: true, slug: true, title: true, section: true },
       },
     },
   });
 
   if (!lesson || !lesson.isPublished) return null;
 
+  const [allLessons, questionRows] = await Promise.all([
+    prisma.itpLesson.findMany({
+      where: { isPublished: true },
+      orderBy: [
+        { module: { section: "asc" } },
+        { module: { sortOrder: "asc" } },
+        { sortOrder: "asc" },
+      ],
+      select: {
+        slug: true,
+        title: true,
+        moduleId: true,
+      },
+    }),
+    prisma.itpQuestion.findMany({
+      where: { moduleId: lesson.moduleId },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      take: 5,
+      select: {
+        id: true,
+        section: true,
+        part: true,
+        prompt: true,
+        audioUrl: true,
+        optionA: true,
+        optionB: true,
+        optionC: true,
+        optionD: true,
+        passage: {
+          select: {
+            id: true,
+            title: true,
+            content: true,
+            audioUrl: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const currentIdx = allLessons.findIndex((l) => l.slug === lesson.slug);
+  const prev = currentIdx > 0 ? allLessons[currentIdx - 1] : null;
+  const next =
+    currentIdx >= 0 && currentIdx < allLessons.length - 1
+      ? allLessons[currentIdx + 1]
+      : null;
+
+  const moduleLessons = allLessons
+    .filter((l) => l.moduleId === lesson.moduleId)
+    .map((l) => ({ slug: l.slug, title: l.title }));
+
   return {
     id: lesson.id.toString(),
     slug: lesson.slug,
     title: lesson.title,
     bodyMarkdown: lesson.bodyMarkdown,
-    module: lesson.module,
+    module: {
+      id: lesson.module.id.toString(),
+      slug: lesson.module.slug,
+      title: lesson.module.title,
+      section: lesson.module.section,
+    },
+    moduleLessons,
+    prevLesson: prev ? { slug: prev.slug, title: prev.title } : null,
+    nextLesson: next ? { slug: next.slug, title: next.title } : null,
+    moduleQuestions: questionRows.map((q) => ({
+      id: q.id.toString(),
+      section: q.section,
+      part: q.part,
+      prompt: q.prompt,
+      audioUrl: q.audioUrl,
+      optionA: q.optionA,
+      optionB: q.optionB,
+      optionC: q.optionC,
+      optionD: q.optionD,
+      passage: q.passage
+        ? {
+            id: q.passage.id.toString(),
+            title: q.passage.title,
+            content: q.passage.content,
+            audioUrl: q.passage.audioUrl,
+          }
+        : null,
+    })),
   };
 }
 
