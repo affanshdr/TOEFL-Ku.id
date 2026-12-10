@@ -7,6 +7,8 @@ import {
   INVERSION_CASES,
   PARALLEL_TRIPLETS,
   DOUBLE_COMPARATIVE_CASES,
+  TENSE_CASES,
+  CONDITIONAL_CASES,
 } from "./grammar-corpus";
 import type { VocabItem } from "./itp-data";
 
@@ -14,6 +16,8 @@ export type OptionLetter = "A" | "B" | "C" | "D";
 
 export type StructureRuleFilter =
   | "ALL"
+  | "TENSES_PASSIVE"
+  | "CONDITIONALS"
   | "SV_AGREEMENT"
   | "WORD_FORM"
   | "INVERSION_PARALLEL"
@@ -298,6 +302,55 @@ function genCountableUncountable(seq: number): GeneratedQuestion {
   };
 }
 
+function genTensesPassive(seq: number): GeneratedQuestion {
+  const t = pickRandom(TENSE_CASES);
+  const useWrittenExpr = Math.random() < 0.5;
+
+  if (useWrittenExpr) {
+    const annotatedTail = t.afterBlank
+      .replace(t.weAnchorA, `[C]${t.weAnchorA}[/C]`)
+      .replace(t.weAnchorD, `[D]${t.weAnchorD}[/D]`);
+    return {
+      id: `gen-tns-${seq}-${Math.random().toString(36).slice(2, 6)}`,
+      kind: "STRUCTURE",
+      part: "WRITTEN_EXPRESSION",
+      ruleLabel: "Tenses & Passive",
+      prompt: `[A]${t.beforeBlank}[/A] [B]${t.wrongVerb}[/B] ${annotatedTail}`,
+      optionA: t.beforeBlank,
+      optionB: t.wrongVerb,
+      optionC: t.weAnchorA,
+      optionD: t.weAnchorD,
+      correctOption: "B",
+      explanation: t.explanation,
+    };
+  }
+
+  const opts = buildShuffledOptions(t.correctVerb, t.distractors);
+  return {
+    id: `gen-tns-${seq}-${Math.random().toString(36).slice(2, 6)}`,
+    kind: "STRUCTURE",
+    part: "STRUCTURE",
+    ruleLabel: "Tenses & Passive",
+    prompt: `${t.beforeBlank} _______ ${t.afterBlank}`,
+    ...opts,
+    explanation: t.explanation,
+  };
+}
+
+function genConditionals(seq: number): GeneratedQuestion {
+  const c = pickRandom(CONDITIONAL_CASES);
+  const opts = buildShuffledOptions(c.correctOption, c.distractors);
+  return {
+    id: `gen-cnd-${seq}-${Math.random().toString(36).slice(2, 6)}`,
+    kind: "STRUCTURE",
+    part: "STRUCTURE",
+    ruleLabel: "Conditionals",
+    prompt: c.prompt,
+    ...opts,
+    explanation: c.explanation,
+  };
+}
+
 export function generateStructureQuestions(
   count = 10,
   rule: StructureRuleFilter = "ALL"
@@ -306,6 +359,8 @@ export function generateStructureQuestions(
     Exclude<StructureRuleFilter, "ALL">,
     (seq: number) => GeneratedQuestion
   > = {
+    TENSES_PASSIVE: genTensesPassive,
+    CONDITIONALS: genConditionals,
     SV_AGREEMENT: genSubjectVerb,
     WORD_FORM: genWordForm,
     INVERSION_PARALLEL: genInversionOrParallel,

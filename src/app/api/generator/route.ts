@@ -8,6 +8,8 @@ import {
 
 const VALID_RULES = new Set<StructureRuleFilter>([
   "ALL",
+  "TENSES_PASSIVE",
+  "CONDITIONALS",
   "SV_AGREEMENT",
   "WORD_FORM",
   "INVERSION_PARALLEL",

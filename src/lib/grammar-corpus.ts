@@ -511,3 +511,142 @@ export const DOUBLE_COMPARATIVE_CASES: DoubleComparativeCase[] = [
     clause2Rest: "its traits become from mainland relatives.",
   },
 ];
+
+export interface TenseCase {
+  kind: "PAST_TIME_MARKER" | "PRESENT_PERFECT" | "PAST_PERFECT" | "PASSIVE_V3";
+  subject: string;
+  correctVerb: string;
+  wrongVerb: string;
+  distractors: [string, string, string];
+  beforeBlank: string;
+  afterBlank: string;
+  weAnchorA: string;
+  weAnchorD: string;
+  explanation: string;
+}
+
+export const TENSE_CASES: TenseCase[] = [
+  {
+    kind: "PAST_TIME_MARKER",
+    subject: "Astronomer Edwin Hubble",
+    correctVerb: "confirmed",
+    wrongVerb: "has confirmed",
+    distractors: ["has confirmed", "confirming", "was confirm"],
+    beforeBlank: "Astronomer Edwin Hubble",
+    afterBlank: "galaxy expansion using Mount Wilson observations in 1929.",
+    weAnchorA: "observations",
+    weAnchorD: "1929",
+    explanation:
+      "Terdapat penanda waktu lampau spesifik ('in 1929'), sehingga wajib menggunakan Simple Past ('confirmed'), bukan Present Perfect.",
+  },
+  {
+    kind: "PAST_TIME_MARKER",
+    subject: "New York State",
+    correctVerb: "opened",
+    wrongVerb: "has opened",
+    distractors: ["has opened", "opening", "is opened"],
+    beforeBlank: "New York State",
+    afterBlank: "the entire Erie Canal route to commercial barges in 1825.",
+    weAnchorA: "entire",
+    weAnchorD: "1825",
+    explanation:
+      "Tahun lampau pasti ('in 1825') mewajibkan Simple Past ('opened'), bukan 'has opened'.",
+  },
+  {
+    kind: "PRESENT_PERFECT",
+    subject: "Coastal sea levels",
+    correctVerb: "have risen",
+    wrongVerb: "rose",
+    distractors: ["rose", "rising", "are risen"],
+    beforeBlank: "Coastal sea levels",
+    afterBlank: "steadily along the northern delta since 1980.",
+    weAnchorA: "steadily",
+    weAnchorD: "1980",
+    explanation:
+      "Penanda durasi hingga sekarang ('since 1980') membutuhkan Present Perfect: 'have risen'.",
+  },
+  {
+    kind: "PAST_PERFECT",
+    subject: "the archive crew",
+    correctVerb: "had cataloged",
+    wrongVerb: "has cataloged",
+    distractors: ["has cataloged", "cataloging", "will catalog"],
+    beforeBlank: "By the time the museum reopened, the archive crew",
+    afterBlank: "nearly two thousand maritime charts.",
+    weAnchorA: "nearly",
+    weAnchorD: "charts",
+    explanation:
+      "Kejadian selesai sebelum titik lampau ('By the time ... reopened') membutuhkan Past Perfect: 'had cataloged'.",
+  },
+  {
+    kind: "PASSIVE_V3",
+    subject: "The ancient decree",
+    correctVerb: "was written",
+    wrongVerb: "was wrote",
+    distractors: ["was wrote", "wrote", "is write"],
+    beforeBlank: "The ancient decree",
+    afterBlank: "on basalt slabs before the harbor collapsed.",
+    weAnchorA: "basalt",
+    weAnchorD: "collapsed",
+    explanation:
+      "Kalimat pasif ('be + V3') wajib menggunakan past participle 'written', bukan V2 'wrote'.",
+  },
+  {
+    kind: "PASSIVE_V3",
+    subject: "Three fragile instruments",
+    correctVerb: "were broken",
+    wrongVerb: "were broke",
+    distractors: ["were broke", "broke", "was broken"],
+    beforeBlank: "Three fragile instruments",
+    afterBlank: "when the crate slipped during unloading.",
+    weAnchorA: "slipped",
+    weAnchorD: "unloading",
+    explanation:
+      "Pasif jamak membutuhkan 'were + V3': 'were broken', bukan V2 'broke'.",
+  },
+];
+
+export interface ConditionalCase {
+  prompt: string;
+  correctOption: string;
+  distractors: [string, string, string];
+  explanation: string;
+}
+
+export const CONDITIONAL_CASES: ConditionalCase[] = [
+  {
+    prompt: "If the coastal tide _______ higher, the survey boat would cross the sandbar.",
+    correctOption: "were",
+    distractors: ["is", "will be", "has been"],
+    explanation:
+      "Conditional Tipe 2 ('would cross') memakai 'were' pada klausa 'If' untuk semua subjek.",
+  },
+  {
+    prompt: "If engineers _______ the early tremor readings, they could have reinforced the levee.",
+    correctOption: "had trusted",
+    distractors: ["trusted", "would trust", "trust"],
+    explanation:
+      "Conditional Tipe 3 ('could have reinforced') membutuhkan Past Perfect ('had trusted') pada klausa 'If'.",
+  },
+  {
+    prompt: "If sunlight strikes shallow coral reefs, algae inside the tissue _______ oxygen.",
+    correctOption: "produce",
+    distractors: ["would produce", "produced", "had produced"],
+    explanation:
+      "Conditional Tipe 0/1 untuk fakta ilmiah memakai Simple Present ('produce') pada klausa utama.",
+  },
+  {
+    prompt: "If the observatory received additional funding, researchers _______ a wider infrared mirror.",
+    correctOption: "would install",
+    distractors: ["will install", "installed", "had installed"],
+    explanation:
+      "Conditional Tipe 2 ('If ... received') membutuhkan 'would + V1' ('would install') pada klausa utama.",
+  },
+  {
+    prompt: "Had the vessel departed earlier, the crew _______ the severe gale.",
+    correctOption: "would have avoided",
+    distractors: ["will avoid", "avoided", "would avoid"],
+    explanation:
+      "Conditional Tipe 3 bentuk inversi ('Had + S + V3') berpasangan dengan 'would have + V3'.",
+  },
+];

@@ -20,6 +20,8 @@ const OPTION_KEYS: OptionLetter[] = ["A", "B", "C", "D"];
 
 const RULE_OPTIONS: { value: StructureRuleFilter; label: string }[] = [
   { value: "ALL", label: "Semua Aturan" },
+  { value: "TENSES_PASSIVE", label: "Tenses & Passive" },
+  { value: "CONDITIONALS", label: "Conditionals" },
   { value: "SV_AGREEMENT", label: "Subject-Verb" },
   { value: "WORD_FORM", label: "Word Form" },
   { value: "INVERSION_PARALLEL", label: "Inversion & Parallel" },

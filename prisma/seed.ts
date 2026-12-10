@@ -78,6 +78,19 @@ async function main() {
     },
   });
 
+  const tensesModId = moduleMap.get("structure-tenses-conditionals");
+  if (tensesModId) {
+    await prisma.itpQuestion.updateMany({
+      where: {
+        OR: [
+          { prompt: { startsWith: "By the time the rescue vessel" } },
+          { prompt: { startsWith: "Several rare manuscripts" } },
+        ],
+      },
+      data: { moduleId: tensesModId },
+    });
+  }
+
   // 2. Batch seed vocabulary & campus idioms corpus
   await prisma.itpVocab.deleteMany({});
   await prisma.itpVocab.createMany({

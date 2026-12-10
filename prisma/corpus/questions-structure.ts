@@ -269,7 +269,7 @@ export const STRUCTURE_QUESTIONS: CorpusStructureQuestion[] = [
   },
   {
     part: "WRITTEN_EXPRESSION",
-    moduleSlug: "structure-verb-forms",
+    moduleSlug: "structure-tenses-conditionals",
     prompt:
       "By the time the rescue vessel [A]reached[/A] the reef, the storm [B]has[/B] already [C]damaged[/C] two navigation [D]buoys[/D].",
     optionA: "reached",
@@ -353,7 +353,7 @@ export const STRUCTURE_QUESTIONS: CorpusStructureQuestion[] = [
   },
   {
     part: "WRITTEN_EXPRESSION",
-    moduleSlug: "structure-verb-forms",
+    moduleSlug: "structure-tenses-conditionals",
     prompt:
       "Several rare manuscripts [A]were[/A] [B]steal[/B] from the municipal library [C]during[/C] the nineteenth [D]century[/D].",
     optionA: "were",
